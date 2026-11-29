@@ -1,0 +1,194 @@
+import { CyberTheme } from "../theme.slint";
+
+export struct MatrixCell {
+    row: int,
+    col: int,
+    code: string,
+}
+
+export struct PathStep {
+    row: int,
+    col: int,
+}
+
+// Grid coordinates (x = col, y = row); dir: 0 = right, 1 = left, 2 = down, 3 = up.
+export struct PathSegment {
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+    dir: int,
+}
+
+export component MatrixPanel inherits Rectangle {
+    in property <int> matrix-size: 0;
+    in property <[MatrixCell]> cells: [];
+    in property <[PathStep]> path-steps: [];
+    in property <[PathSegment]> path-segments: [];
+    in property <bool> path-valid: true;
+
+    private property <int> raw-size: root.matrix-size > 0
+        ? (50 * root.matrix-size + 15 * (root.matrix-size - 1))
+        : 0;
+    private property <float> grid-scale: root.raw-size > 400
+        ? (400.0 / root.raw-size)
+        : 1.0;
+    private property <length> grid-px: root.raw-size * root.grid-scale * 1px;
+    private property <color> path-color: root.path-valid
+        ? CyberTheme.path-valid
+        : CyberTheme.path-invalid;
+
+    width: 401px;
+    height: 401px;
+    background: transparent;
+    border-width: 2px;
+    border-color: CyberTheme.accent;
+
+    if root.matrix-size <= 0 : Text {
+        width: 100%;
+        height: 100%;
+        text: "CODE MATRIX";
+        color: CyberTheme.hint;
+        font-family: CyberTheme.font-family;
+        font-size: 20px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.matrix-size > 0 : grid := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.grid-px;
+        height: root.grid-px;
+        background: transparent;
+
+        // Hex matrix cells
+        for cell in root.cells : Rectangle {
+            x: cell.col * 65 * root.grid-scale * 1px;
+            y: cell.row * 65 * root.grid-scale * 1px;
+            width: 50 * root.grid-scale * 1px;
+            height: 50 * root.grid-scale * 1px;
+            background: transparent;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: cell.code;
+                color: CyberTheme.matrix-code;
+                font-family: CyberTheme.font-family;
+                font-size: 30 * root.grid-scale * 1px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Connector segments between step i and step i+1 box edges
+        for seg in root.path-segments : Rectangle {
+            private property <float> cx1: seg.x1 * 65 + 25;
+            private property <float> cy1: seg.y1 * 65 + 25;
+            private property <float> cx2: seg.x2 * 65 + 25;
+            private property <float> cy2: seg.y2 * 65 + 25;
+            private property <float> span-x: seg.dir == 0
+                ? ((cx2 - 20) - (cx1 + 20))
+                : ((cx1 - 20) - (cx2 + 20));
+            private property <float> span-y: seg.dir == 2
+                ? ((cy2 - 20) - (cy1 + 20))
+                : ((cy1 - 20) - (cy2 + 20));
+
+            x: (seg.dir == 0
+                ? (cx1 + 20)
+                : (seg.dir == 1 ? (cx2 + 20) : (cx1 - 1.5))) * root.grid-scale * 1px;
+            y: (seg.dir == 2
+                ? (cy1 + 20)
+                : (seg.dir == 3 ? (cy2 + 20) : (cy1 - 1.5))) * root.grid-scale * 1px;
+            width: ((seg.dir == 0 || seg.dir == 1) ? max(0.0, span-x) : 3.0) * root.grid-scale * 1px;
+            height: ((seg.dir == 2 || seg.dir == 3) ? max(0.0, span-y) : 3.0) * root.grid-scale * 1px;
+            background: root.path-color;
+        }
+
+        // Directional triangles protruding outward from step i's box edge
+        for seg in root.path-segments : Rectangle {
+            private property <float> cx1: seg.x1 * 65 + 25;
+            private property <float> cy1: seg.y1 * 65 + 25;
+
+            x: (seg.dir == 0
+                ? (cx1 + 20)
+                : (seg.dir == 1 ? (cx1 - 30) : (cx1 - 20))) * root.grid-scale * 1px;
+            y: (seg.dir == 2
+                ? (cy1 + 20)
+                : (seg.dir == 3 ? (cy1 - 30) : (cy1 - 20))) * root.grid-scale * 1px;
+            width: ((seg.dir == 0 || seg.dir == 1) ? 10.0 : 40.0) * root.grid-scale * 1px;
+            height: ((seg.dir == 2 || seg.dir == 3) ? 10.0 : 40.0) * root.grid-scale * 1px;
+            background: transparent;
+
+            if seg.dir == 0 : Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                fit: ImageFit.fill;
+                fill: root.path-color;
+                stroke-width: 0px;
+                MoveTo { x: 0; y: 0; }
+                LineTo { x: 0; y: 100; }
+                LineTo { x: 100; y: 50; }
+                Close {}
+            }
+
+            if seg.dir == 1 : Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                fit: ImageFit.fill;
+                fill: root.path-color;
+                stroke-width: 0px;
+                MoveTo { x: 100; y: 0; }
+                LineTo { x: 100; y: 100; }
+                LineTo { x: 0; y: 50; }
+                Close {}
+            }
+
+            if seg.dir == 2 : Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                fit: ImageFit.fill;
+                fill: root.path-color;
+                stroke-width: 0px;
+                MoveTo { x: 0; y: 0; }
+                LineTo { x: 100; y: 0; }
+                LineTo { x: 50; y: 100; }
+                Close {}
+            }
+
+            if seg.dir == 3 : Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                fit: ImageFit.fill;
+                fill: root.path-color;
+                stroke-width: 0px;
+                MoveTo { x: 0; y: 100; }
+                LineTo { x: 100; y: 100; }
+                LineTo { x: 50; y: 0; }
+                Close {}
+            }
+        }
+
+        // Hollow 40px*scale step boxes centered on each PathStep
+        for step in root.path-steps : Rectangle {
+            x: (step.col * 65 + 5) * root.grid-scale * 1px;
+            y: (step.row * 65 + 5) * root.grid-scale * 1px;
+            width: 40 * root.grid-scale * 1px;
+            height: 40 * root.grid-scale * 1px;
+            background: transparent;
+            border-width: 3 * root.grid-scale * 1px;
+            border-color: root.path-color;
+        }
+    }
+}

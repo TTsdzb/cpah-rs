@@ -1,0 +1,1001 @@
+import { CyberTheme } from "./theme.slint";
+import {
+    SettingsVDivider,
+    SettingsGroupBox,
+    SettingsCheckBox,
+    SettingsLineEdit,
+    SettingsIntSpinBox,
+    SettingsFloatSpinBox,
+    SettingsComboBox,
+    SettingsButton,
+} from "./components/settings-widgets.slint";
+
+export struct ConfigData {
+    // Interface
+    auto-autohack: bool,
+    enable-beeps: bool,
+    analysis-hotkey: string,
+    autohack-hotkey: string,
+    abort-autohack-hotkey: string,
+    daemon-toggle-hotkey: string,
+    // Detection
+    buffer-size-override: int,
+    core-detection-threshold: int,
+    matrix-code-detection-threshold: int,
+    sequence-code-detection-threshold: int,
+    buffer-box-detection-threshold: int,
+    daemon-detection-threshold: int,
+    // Autohack
+    force-autohack: bool,
+    keep-datamine-v1: bool,
+    keep-datamine-v2: bool,
+    keep-datamine-v3: bool,
+    keep-icepick: bool,
+    keep-mass-vulnerability: bool,
+    keep-camera-shutdown: bool,
+    keep-turret-shutdown: bool,
+    keep-friendly-turrets: bool,
+    keep-optics-jammer: bool,
+    keep-weapons-jammer: bool,
+    keep-basic-datamine: bool,
+    keep-advanced-datamine: bool,
+    keep-expert-datamine: bool,
+    autohack-key-activation: string,
+    autohack-key-up: string,
+    autohack-key-down: string,
+    autohack-key-left: string,
+    autohack-key-right: string,
+    autohack-keypress-delay: int,
+    // Advanced
+    window-title: string,
+    sequential-hotkey-actions: bool,
+    sequential-hotkey-actions-timeout: int,
+    game-focus-delay: int,
+}
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked();
+
+    private property <color> edge-color: root.active ? CyberTheme.accent : CyberTheme.group-border;
+
+    height: root.active ? 22px : 20px;
+    width: label-layout.preferred-width;
+    background: root.active ? CyberTheme.pane-bg :
+        touch.has-hover ? CyberTheme.tab-hover-bg : CyberTheme.tab-inactive-bg;
+
+    // Top, Left, Right border lines (active tab merges cleanly into pane below)
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 1px;
+        background: root.edge-color;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 1px;
+        height: 100%;
+        background: root.edge-color;
+    }
+
+    Rectangle {
+        x: parent.width - 1px;
+        y: 0px;
+        width: 1px;
+        height: 100%;
+        background: root.edge-color;
+    }
+
+    label-layout := HorizontalLayout {
+        height: 100%;
+        padding-left: 12px;
+        padding-right: 12px;
+
+        Text {
+            text: root.label;
+            color: root.active ? CyberTheme.accent :
+                touch.has-hover ? CyberTheme.text-primary : CyberTheme.text-muted;
+            font-family: CyberTheme.font-family;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component ConfigurationWindow inherits Window {
+    title: "Configuration";
+    icon: @image-url("./assets/icon.png");
+    width: 520px;
+    height: 550px;
+    background: CyberTheme.window-bg;
+    no-frame: false;
+
+    in-out property <int> active-tab: 0;
+    in-out property <ConfigData> config: {
+        auto-autohack: false,
+        enable-beeps: false,
+        analysis-hotkey: "control + shift + h",
+        autohack-hotkey: "control + shift + k",
+        abort-autohack-hotkey: "f11",
+        daemon-toggle-hotkey: "control + shift",
+        buffer-size-override: 0,
+        core-detection-threshold: 70,
+        matrix-code-detection-threshold: 70,
+        sequence-code-detection-threshold: 70,
+        buffer-box-detection-threshold: 70,
+        daemon-detection-threshold: 70,
+        force-autohack: false,
+        keep-datamine-v1: false,
+        keep-datamine-v2: false,
+        keep-datamine-v3: false,
+        keep-icepick: false,
+        keep-mass-vulnerability: false,
+        keep-camera-shutdown: false,
+        keep-turret-shutdown: false,
+        keep-friendly-turrets: false,
+        keep-optics-jammer: false,
+        keep-weapons-jammer: false,
+        keep-basic-datamine: false,
+        keep-advanced-datamine: false,
+        keep-expert-datamine: false,
+        autohack-key-activation: "f",
+        autohack-key-up: "up",
+        autohack-key-down: "down",
+        autohack-key-left: "left",
+        autohack-key-right: "right",
+        autohack-keypress-delay: 17,
+        window-title: "Cyberpunk 2077 (C) 2020 by CD Projekt RED",
+        sequential-hotkey-actions: false,
+        sequential-hotkey-actions-timeout: 5000,
+        game-focus-delay: 400,
+    };
+    in property <[string]> available-languages: ["English", "简体中文"];
+    in-out property <int> selected-language-index: 0;
+
+    callback ok-clicked(ConfigData, int);
+    callback cancel-clicked();
+    callback documentation-clicked();
+    callback open-logs-clicked();
+
+    // Main 510x506 TabContainer
+    tab-container := Rectangle {
+        x: 5px;
+        y: 5px;
+        width: 510px;
+        height: 506px;
+        background: transparent;
+
+        // Tab pane body
+        tab-pane := Rectangle {
+            x: 0px;
+            y: 21px;
+            width: 510px;
+            height: 485px;
+            background: CyberTheme.pane-bg;
+            border-width: 1px;
+            border-color: CyberTheme.accent;
+
+            // Tab 0 — Interface
+            if root.active-tab == 0: Rectangle {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                background: transparent;
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 8px;
+                    width: parent.width - 20px;
+                    height: 82px;
+                    title: "Automatic autohacking";
+
+                    SettingsCheckBox {
+                        text: "Enable";
+                        checked <=> root.config.auto-autohack;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "This enables automatically starting the autohack after analysis if all found daemons can be solved within the limits of the user's buffer size, or if force autohacking is enabled.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 96px;
+                    width: parent.width - 20px;
+                    height: 82px;
+                    title: "Beep notifications";
+
+                    SettingsCheckBox {
+                        text: "Enable";
+                        checked <=> root.config.enable-beeps;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Beep notifications can be helpful if you only have one monitor. A beep followed by a higher pitched beep means success, while a beep followed by a lower pitched beep means failure.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 184px;
+                    width: parent.width - 20px;
+                    height: 156px;
+                    title: "Analysis and autohack hotkeys";
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        Text {
+                            width: 52px;
+                            text: "Analysis";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.config.analysis-hotkey;
+                            placeholder-text: "Example: control + shift + h";
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        Text {
+                            width: 52px;
+                            text: "Autohack";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.config.autohack-hotkey;
+                            placeholder-text: "Example: control + shift + k";
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 6px;
+
+                        Text {
+                            width: 52px;
+                            text: "Abort";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.config.abort-autohack-hotkey;
+                            placeholder-text: "Example: f11";
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Define global hotkeys to start analysis, run autohack, or abort an active autohack. Clear a field to disable its hotkey.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 346px;
+                    width: parent.width - 20px;
+                    height: 106px;
+                    title: "Daemon toggle hotkey prefix";
+
+                    SettingsLineEdit {
+                        width: 100%;
+                        text <=> root.config.daemon-toggle-hotkey;
+                        placeholder-text: "Example: control + shift";
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Allows the toggling of specific daemons via a hotkey. For example, if the hotkey prefix is configured as control + shift, the second daemon from the top can be toggled by pressing control + shift + 2. Clear the field to disable the hotkey.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            // Tab 1 — Detection
+            if root.active-tab == 1: Rectangle {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                background: transparent;
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 10px;
+                    width: parent.width - 20px;
+                    height: 98px;
+                    title: "Buffer size override";
+
+                    HorizontalLayout {
+                        alignment: start;
+
+                        SettingsIntSpinBox {
+                            width: 54px;
+                            value <=> root.config.buffer-size-override;
+                            minimum: 0;
+                            maximum: 10;
+                            step: 1;
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Automatic buffer size detection can be wonky if you are not playing at 1080p. Setting this to a non-zero value will override detection and run analysis based on this specified buffer size.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 116px;
+                    width: parent.width - 20px;
+                    height: 214px;
+                    title: "Detection thresholds";
+
+                    // Row 1: Core text elements (right-aligned)
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+
+                        Text {
+                            text: "Core text elements (\"BREACH TIME REMAINING\", \"BUFFER\", etc.)";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsFloatSpinBox {
+                            width: 54px;
+                            value-hundredths <=> root.config.core-detection-threshold;
+                            minimum: 10;
+                            maximum: 99;
+                            step: 10;
+                        }
+                    }
+
+                    // Row 2 & 3: Two-column grid with vertical divider
+                    HorizontalLayout {
+                        spacing: 10px;
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Matrix codes";
+                                    color: CyberTheme.text-primary;
+                                    font-size: CyberTheme.form-font-size;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                SettingsFloatSpinBox {
+                                    width: 54px;
+                                    value-hundredths <=> root.config.matrix-code-detection-threshold;
+                                    minimum: 10;
+                                    maximum: 99;
+                                    step: 10;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Daemon sequence codes";
+                                    color: CyberTheme.text-primary;
+                                    font-size: CyberTheme.form-font-size;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                SettingsFloatSpinBox {
+                                    width: 54px;
+                                    value-hundredths <=> root.config.sequence-code-detection-threshold;
+                                    minimum: 10;
+                                    maximum: 99;
+                                    step: 10;
+                                }
+                            }
+                        }
+
+                        SettingsVDivider {}
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Buffer boxes";
+                                    color: CyberTheme.text-primary;
+                                    font-size: CyberTheme.form-font-size;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                SettingsFloatSpinBox {
+                                    width: 54px;
+                                    value-hundredths <=> root.config.buffer-box-detection-threshold;
+                                    minimum: 10;
+                                    maximum: 99;
+                                    step: 10;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "Daemon names";
+                                    color: CyberTheme.text-primary;
+                                    font-size: CyberTheme.form-font-size;
+                                    horizontal-alignment: right;
+                                    vertical-alignment: center;
+                                }
+
+                                SettingsFloatSpinBox {
+                                    width: 54px;
+                                    value-hundredths <=> root.config.daemon-detection-threshold;
+                                    minimum: 10;
+                                    maximum: 99;
+                                    step: 10;
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "These are detection thresholds that will be used to parse out certain elements on the breach protocol screen. If you are playing the game at a resolution smaller than 1080p (1920 x 1080), you may need to decrease some of these threshold values.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Note: setting any detection threshold below 0.5 can cause strange behavior. It is recommended that the default threshold (0.7 for all) is used for resolutions at 1080p or larger.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 338px;
+                    width: parent.width - 20px;
+                    height: 92px;
+                    title: "Detection language";
+
+                    HorizontalLayout {
+                        alignment: start;
+
+                        SettingsComboBox {
+                            width: 145px;
+                            model: root.available-languages;
+                            current-index <=> root.selected-language-index;
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "If Cyberpunk is running in a different language, select it here if available (only supported languages are shown).";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            // Tab 2 — Autohack
+            if root.active-tab == 2: Rectangle {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                background: transparent;
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 8px;
+                    width: parent.width - 20px;
+                    height: 102px;
+                    content-spacing: 4px;
+                    title: "Force autohack";
+
+                    SettingsCheckBox {
+                        text: "Enable";
+                        checked <=> root.config.force-autohack;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "If enabled, daemons will be automatically deselected until autohacking is possible after analysis. Daemons that appear towards the top will be removed first. Quest daemons, unknown daemons, and the prioritized daemons below will not be automatically deselected.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 115px;
+                    width: parent.width - 20px;
+                    height: 168px;
+                    content-spacing: 5px;
+                    title: "Daemon priorities";
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        // Column 1 (4 rows)
+                        VerticalLayout {
+                            width: 120px;
+                            spacing: 2px;
+                            alignment: start;
+
+                            SettingsCheckBox {
+                                text: "DATAMINE_V1";
+                                checked <=> root.config.keep-datamine-v1;
+                            }
+
+                            SettingsCheckBox {
+                                text: "DATAMINE_V2";
+                                checked <=> root.config.keep-datamine-v2;
+                            }
+
+                            SettingsCheckBox {
+                                text: "DATAMINE_V3";
+                                checked <=> root.config.keep-datamine-v3;
+                            }
+
+                            SettingsCheckBox {
+                                text: "ICEPICK";
+                                checked <=> root.config.keep-icepick;
+                            }
+                        }
+
+                        SettingsVDivider {}
+
+                        // Column 2 (4 rows)
+                        VerticalLayout {
+                            width: 152px;
+                            spacing: 2px;
+                            alignment: start;
+
+                            SettingsCheckBox {
+                                text: "MASS_VULNERABILITY";
+                                checked <=> root.config.keep-mass-vulnerability;
+                            }
+
+                            SettingsCheckBox {
+                                text: "CAMERA SHUTDOWN";
+                                checked <=> root.config.keep-camera-shutdown;
+                            }
+
+                            SettingsCheckBox {
+                                text: "TURRET SHUTDOWN";
+                                checked <=> root.config.keep-turret-shutdown;
+                            }
+
+                            SettingsCheckBox {
+                                text: "FRIENDLY TURRETS";
+                                checked <=> root.config.keep-friendly-turrets;
+                            }
+                        }
+
+                        SettingsVDivider {}
+
+                        // Column 3 (5 rows, including Cyberpunk 2077 2.x datamine daemons)
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            alignment: start;
+
+                            SettingsCheckBox {
+                                text: "OPTICS JAMMER";
+                                checked <=> root.config.keep-optics-jammer;
+                            }
+
+                            SettingsCheckBox {
+                                text: "WEAPONS JAMMER";
+                                checked <=> root.config.keep-weapons-jammer;
+                            }
+
+                            SettingsCheckBox {
+                                text: "BASIC DATAMINE";
+                                checked <=> root.config.keep-basic-datamine;
+                            }
+
+                            SettingsCheckBox {
+                                text: "ADVANCED DATAMINE";
+                                checked <=> root.config.keep-advanced-datamine;
+                            }
+
+                            SettingsCheckBox {
+                                text: "EXPERT DATAMINE";
+                                checked <=> root.config.keep-expert-datamine;
+                            }
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Selected daemons will never be automatically deselected if force autohack is enabled. If the datamine daemons are left unchecked, CPAH will try to maximize item rewards from them.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 288px;
+                    width: parent.width - 20px;
+                    height: 90px;
+                    title: "Autohack key bindings";
+
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+
+                        Text {
+                            text: "Activate";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsLineEdit {
+                            width: 48px;
+                            text <=> root.config.autohack-key-activation;
+                            placeholder-text: "f";
+                        }
+
+                        SettingsVDivider {}
+
+                        Text {
+                            text: "Up, Down, Left, Right";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsLineEdit {
+                            width: 48px;
+                            text <=> root.config.autohack-key-up;
+                            placeholder-text: "up";
+                        }
+
+                        SettingsLineEdit {
+                            width: 48px;
+                            text <=> root.config.autohack-key-down;
+                            placeholder-text: "down";
+                        }
+
+                        SettingsLineEdit {
+                            width: 48px;
+                            text <=> root.config.autohack-key-left;
+                            placeholder-text: "left";
+                        }
+
+                        SettingsLineEdit {
+                            width: 48px;
+                            text <=> root.config.autohack-key-right;
+                            placeholder-text: "right";
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "These are the keys used by CPAH to simulate keypresses. If you have changed the default key bindings for the UI in Cyberpunk, set those keys here.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 383px;
+                    width: parent.width - 20px;
+                    height: 90px;
+                    title: "Keypress delay";
+
+                    HorizontalLayout {
+                        alignment: start;
+
+                        SettingsIntSpinBox {
+                            width: 92px;
+                            value <=> root.config.autohack-keypress-delay;
+                            minimum: 10;
+                            maximum: 100;
+                            step: 1;
+                            suffix: " ms";
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Delay between autohack keypresses. Increase this if you get below 60 FPS on the breach protocol screen to make autohacking more consistent.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            // Tab 3 — Advanced
+            if root.active-tab == 3: Rectangle {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                background: transparent;
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 10px;
+                    width: parent.width - 20px;
+                    height: 98px;
+                    title: "Game window title";
+
+                    SettingsLineEdit {
+                        width: 100%;
+                        text <=> root.config.window-title;
+                        placeholder-text: "Example: Cyberpunk 2077 (C) 2020 by CD Projekt RED";
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "CPAH will focus the name of the specified window during detection and autohacking. Useful for GeForce NOW users, as the window title would be: Cyberpunk 2077® on GeForce NOW";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 118px;
+                    width: parent.width - 20px;
+                    height: 100px;
+                    title: "Sequential hotkey actions";
+
+                    HorizontalLayout {
+                        spacing: 8px;
+
+                        SettingsCheckBox {
+                            text: "Enable";
+                            checked <=> root.config.sequential-hotkey-actions;
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+
+                        Text {
+                            text: "Timeout";
+                            color: CyberTheme.text-primary;
+                            font-size: CyberTheme.form-font-size;
+                            vertical-alignment: center;
+                        }
+
+                        SettingsIntSpinBox {
+                            width: 84px;
+                            value <=> root.config.sequential-hotkey-actions-timeout;
+                            minimum: 1000;
+                            maximum: 30000;
+                            step: 250;
+                            suffix: " ms";
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "If enabled and automatic autohacking is disabled, pressing the analysis hotkey again after analysis will either deselect daemons until an autohack is possible (like the \"force autohack\" feature), or it will begin the autohack if it's already possible.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+
+                SettingsGroupBox {
+                    x: 10px;
+                    y: 228px;
+                    width: parent.width - 20px;
+                    height: 92px;
+                    title: "Game focus delay";
+
+                    HorizontalLayout {
+                        alignment: start;
+
+                        SettingsIntSpinBox {
+                            width: 92px;
+                            value <=> root.config.game-focus-delay;
+                            minimum: 50;
+                            maximum: 10000;
+                            step: 50;
+                            suffix: " ms";
+                        }
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "The amount of time CPAH will wait after trying to focus the game window before starting analysis or autohacking. Increase if it takes a long time to switch to the game window.";
+                        color: CyberTheme.text-muted;
+                        font-size: CyberTheme.form-font-size;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Tab strip positioned over top border of tab-pane
+        HorizontalLayout {
+            x: 0px;
+            y: 0px;
+            height: 22px;
+            alignment: start;
+            spacing: 2px;
+
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: root.active-tab == 0 ? 0px : 1px;
+
+                TabButton {
+                    label: "Interface";
+                    active: root.active-tab == 0;
+
+                    clicked => {
+                        root.active-tab = 0;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: root.active-tab == 1 ? 0px : 1px;
+
+                TabButton {
+                    label: "Detection";
+                    active: root.active-tab == 1;
+
+                    clicked => {
+                        root.active-tab = 1;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: root.active-tab == 2 ? 0px : 1px;
+
+                TabButton {
+                    label: "Autohack";
+                    active: root.active-tab == 2;
+
+                    clicked => {
+                        root.active-tab = 2;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: end;
+                padding-bottom: root.active-tab == 3 ? 0px : 1px;
+
+                TabButton {
+                    label: "Advanced";
+                    active: root.active-tab == 3;
+
+                    clicked => {
+                        root.active-tab = 3;
+                    }
+                }
+            }
+        }
+    }
+
+    // Bottom Footer Bar (y: 520px)
+    footer := HorizontalLayout {
+        x: 5px;
+        y: 520px;
+        width: 510px;
+        height: 24px;
+        spacing: 5px;
+
+        SettingsButton {
+            width: 110px;
+            text: "Documentation";
+
+            clicked => {
+                root.documentation-clicked();
+            }
+        }
+
+        SettingsButton {
+            width: 115px;
+            text: "Open logs folder";
+
+            clicked => {
+                root.open-logs-clicked();
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        SettingsButton {
+            width: 75px;
+            text: "OK";
+
+            clicked => {
+                root.ok-clicked(root.config, root.selected-language-index);
+            }
+        }
+
+        SettingsButton {
+            width: 75px;
+            text: "Cancel";
+
+            clicked => {
+                root.cancel-clicked();
+            }
+        }
+    }
+}

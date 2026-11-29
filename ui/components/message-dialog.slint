@@ -1,0 +1,194 @@
+import { CyberTheme } from "../theme.slint";
+import { CyberButton } from "./cyber-button.slint";
+
+export enum MessageKind {
+    info,
+    warning,
+    critical,
+}
+
+export component MessageDialogWindow inherits Window {
+    in property <string> dialog-title: "Message";
+    in property <string> message;
+    in property <MessageKind> kind: MessageKind.warning;
+    in property <string> button-text: "OK";
+
+    callback accepted();
+
+    title: root.dialog-title;
+    icon: @image-url("../assets/icon.png");
+    background: CyberTheme.pane-bg;
+    no-frame: false;
+    width: 420px;
+    height: max(230px, body-row.preferred-height + 44px);
+
+    forward-focus: focus-scope;
+
+    focus-scope := FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Escape) {
+                root.accepted();
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: 0px;
+            spacing: 0px;
+
+            // Body area
+            Rectangle {
+                vertical-stretch: 1;
+                background: CyberTheme.pane-bg;
+
+                body-row := HorizontalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 14px;
+                    padding-bottom: 10px;
+                    spacing: 14px;
+                    alignment: start;
+
+                    // Icon badge
+                    Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        background: transparent;
+
+                        if root.kind == MessageKind.warning : Rectangle {
+                            width: 34px;
+                            height: 34px;
+                            background: transparent;
+
+                            Path {
+                                width: 34px;
+                                height: 32px;
+                                y: 1px;
+                                viewbox-width: 100;
+                                viewbox-height: 100;
+                                fit: ImageFit.fill;
+                                fill: CyberTheme.warning-accent;
+                                stroke: #b88f18;
+                                stroke-width: 2px;
+                                MoveTo { x: 50; y: 6; }
+                                LineTo { x: 96; y: 92; }
+                                LineTo { x: 4; y: 92; }
+                                Close {}
+                            }
+
+                            Text {
+                                width: 34px;
+                                height: 30px;
+                                y: 5px;
+                                text: "!";
+                                color: CyberTheme.window-bg;
+                                font-size: 19px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        if root.kind == MessageKind.critical : Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            x: 1px;
+                            y: 1px;
+                            border-radius: 16px;
+                            background: CyberTheme.error;
+                            border-width: 1px;
+                            border-color: #b5342d;
+
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "×";
+                                color: CyberTheme.window-bg;
+                                font-size: 20px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        if root.kind == MessageKind.info : Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            x: 1px;
+                            y: 1px;
+                            border-radius: 16px;
+                            background: CyberTheme.path-valid;
+                            border-width: 1px;
+                            border-color: #36a9b0;
+
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "i";
+                                color: CyberTheme.window-bg;
+                                font-size: 19px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // Wrapped message text
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.message;
+                        color: CyberTheme.text-primary;
+                        font-size: 12px;
+                        font-weight: 400;
+                        wrap: word-wrap;
+                        vertical-alignment: top;
+                    }
+                }
+            }
+
+            // Bottom footer bar
+            Rectangle {
+                height: 44px;
+                background: CyberTheme.footer-bg;
+
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: 100%;
+                    height: 1px;
+                    background: CyberTheme.group-border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    alignment: end;
+
+                    CyberButton {
+                        width: 84px;
+                        height: 28px;
+                        text: root.button-text;
+                        font-size: 15px;
+                        font-weight: 600;
+
+                        clicked => {
+                            root.accepted();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

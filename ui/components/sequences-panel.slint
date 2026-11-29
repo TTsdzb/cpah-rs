@@ -1,0 +1,101 @@
+import { CyberTheme } from "../theme.slint";
+
+export struct SequenceItem {
+    index: int,
+    title: string,
+    sequence-text: string,
+    selected: bool,
+}
+
+export component SequencesPanel inherits Rectangle {
+    in property <[SequenceItem]> sequences: [];
+    callback sequence-toggled(int);
+
+    width: 371px;
+    height: 331px;
+    background: transparent;
+    border-width: 2px;
+    border-color: CyberTheme.accent;
+
+    if root.sequences.length == 0 : Text {
+        width: 100%;
+        height: 100%;
+        text: "SEQUENCES";
+        color: CyberTheme.hint;
+        font-family: CyberTheme.font-family;
+        font-size: 20px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.sequences.length > 0 : Flickable {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        content-width: self.width;
+        content-height: max(self.height, content.preferred-height);
+        interactive: true;
+
+        content := VerticalLayout {
+            width: parent.width;
+            padding-left: 9px;
+            padding-right: 9px;
+            padding-top: 7px;
+            padding-bottom: 7px;
+            spacing: 5px;
+            alignment: start;
+
+            for item in root.sequences : Rectangle {
+                private property <color> item-color: item.selected
+                    ? CyberTheme.selected
+                    : CyberTheme.deselected;
+
+                height: 58px;
+                border-width: 2px;
+                border-color: item-color;
+                background: card-touch.has-hover
+                    ? CyberTheme.card-hover-bg
+                    : transparent;
+
+                card-touch := TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    mouse-cursor: MouseCursor.pointer;
+                    clicked => {
+                        root.sequence-toggled(item.index);
+                    }
+                }
+
+                Text {
+                    x: 10px;
+                    y: 5px;
+                    width: parent.width - 20px;
+                    height: 22px;
+                    text: item.title;
+                    color: item-color;
+                    font-family: CyberTheme.font-family;
+                    font-size: 18px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Text {
+                    x: 10px;
+                    y: 29px;
+                    width: parent.width - 20px;
+                    height: 22px;
+                    text: item.sequence-text;
+                    color: item-color;
+                    font-family: CyberTheme.font-family;
+                    font-size: 18px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}

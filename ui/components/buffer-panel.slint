@@ -1,0 +1,151 @@
+import { CyberTheme } from "../theme.slint";
+
+export struct BufferSlot {
+    code: string,
+    filled: bool,
+}
+
+export component BufferPanel inherits Rectangle {
+    in property <int> buffer-size: 0;
+    in property <[BufferSlot]> slots: [];
+    in property <string> buffer-error: "";
+    in property <string> buffer-error-tooltip: "";
+
+    private property <int> raw-width: root.buffer-size > 0
+        ? max(344, root.buffer-size * 36 + (root.buffer-size - 1) * 8)
+        : 344;
+    private property <float> slot-scale: root.raw-width > 344
+        ? (344.0 / root.raw-width)
+        : 1.0;
+
+    width: 371px;
+    height: 61px;
+    background: transparent;
+    border-width: 2px;
+    border-color: CyberTheme.accent;
+
+    // Priority 1: Buffer error message (+ optional hover tooltip)
+    if root.buffer-error != "" : Rectangle {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+
+        error-touch := TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        Text {
+            width: 100%;
+            height: 100%;
+            text: root.buffer-error;
+            color: CyberTheme.error;
+            font-family: CyberTheme.font-family;
+            font-size: 20px;
+            font-weight: 500;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if error-touch.has-hover && root.buffer-error-tooltip != "" : Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height + 4px;
+            width: min(355px, tooltip-text.preferred-width + 20px);
+            height: tooltip-text.preferred-height + 12px;
+            background: #1b1824;
+            border-width: 1px;
+            border-color: CyberTheme.accent;
+
+            tooltip-text := Text {
+                width: parent.width - 16px;
+                x: 8px;
+                y: 6px;
+                text: root.buffer-error-tooltip;
+                color: CyberTheme.selected;
+                font-family: CyberTheme.font-family;
+                font-size: 16px;
+                font-weight: 500;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    // Priority 2: Idle hint
+    if root.buffer-error == "" && root.buffer-size <= 0 : Text {
+        width: 100%;
+        height: 100%;
+        text: "BUFFER";
+        color: CyberTheme.hint;
+        font-family: CyberTheme.font-family;
+        font-size: 20px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // Priority 3: Active buffer slots centered in a 344px container
+    if root.buffer-error == "" && root.buffer-size > 0 : Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 344px;
+        height: 36 * root.slot-scale * 1px;
+        background: transparent;
+
+        for idx in root.buffer-size : Rectangle {
+            private property <bool> is-filled: idx < root.slots.length && root.slots[idx].filled;
+            private property <string> slot-code: idx < root.slots.length ? root.slots[idx].code : "";
+
+            x: idx * 44 * root.slot-scale * 1px;
+            y: 0px;
+            width: 36 * root.slot-scale * 1px;
+            height: 36 * root.slot-scale * 1px;
+            background: CyberTheme.window-bg;
+            border-width: 2 * root.slot-scale * 1px;
+            border-color: is-filled ? CyberTheme.path-valid : CyberTheme.buffer-empty;
+
+            // Empty slot cutouts matching constants.py dashed corner-and-tick aesthetic
+            if !is-filled : Rectangle {
+                x: 0px;
+                y: 5.5 * root.slot-scale * 1px;
+                width: parent.width;
+                height: 7 * root.slot-scale * 1px;
+                background: CyberTheme.window-bg;
+            }
+            if !is-filled : Rectangle {
+                x: 0px;
+                y: 23.5 * root.slot-scale * 1px;
+                width: parent.width;
+                height: 7 * root.slot-scale * 1px;
+                background: CyberTheme.window-bg;
+            }
+            if !is-filled : Rectangle {
+                x: 5.5 * root.slot-scale * 1px;
+                y: 0px;
+                width: 7 * root.slot-scale * 1px;
+                height: parent.height;
+                background: CyberTheme.window-bg;
+            }
+            if !is-filled : Rectangle {
+                x: 23.5 * root.slot-scale * 1px;
+                y: 0px;
+                width: 7 * root.slot-scale * 1px;
+                height: parent.height;
+                background: CyberTheme.window-bg;
+            }
+
+            if is-filled : Text {
+                width: 100%;
+                height: 100%;
+                text: slot-code;
+                color: CyberTheme.path-valid;
+                font-family: CyberTheme.font-family;
+                font-size: 22 * root.slot-scale * 1px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

@@ -1,0 +1,46 @@
+import { CyberTheme } from "../theme.slint";
+
+export component CyberButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <int> font-weight: 500;
+    in property <length> font-size: 20px;
+
+    callback clicked();
+    callback right-clicked();
+
+    private property <color> fg-color: !root.enabled
+        ? CyberTheme.disabled
+        : (touch.pressed ? CyberTheme.accent-pressed : CyberTheme.accent);
+
+    background: (touch.has-hover && root.enabled)
+        ? CyberTheme.button-hover-bg
+        : CyberTheme.button-bg;
+    border-width: 2px;
+    border-color: root.fg-color;
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            root.clicked();
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.right-clicked();
+            }
+        }
+    }
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: root.fg-color;
+        font-family: CyberTheme.font-family;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

@@ -1,0 +1,116 @@
+import { CyberTheme } from "./theme.slint";
+import { CyberButton } from "./components/cyber-button.slint";
+import { MatrixPanel, MatrixCell, PathStep, PathSegment } from "./components/matrix-panel.slint";
+import { BufferPanel, BufferSlot } from "./components/buffer-panel.slint";
+import { SequencesPanel, SequenceItem } from "./components/sequences-panel.slint";
+
+export { MatrixCell, PathStep, PathSegment, BufferSlot, SequenceItem }
+
+export component MainWindow inherits Window {
+    in property <string> app-version: "development";
+    in property <string> analyze-text: "ANALYZE";
+    in property <bool> analyze-enabled: true;
+    in property <string> autohack-text: "AUTOHACK";
+    in property <bool> autohack-enabled: false;
+    in property <bool> configure-enabled: true;
+
+    in property <int> matrix-size: 0;
+    in property <[MatrixCell]> matrix-cells: [];
+    in property <[PathStep]> path-steps: [];
+    in property <[PathSegment]> path-segments: [];
+    in property <bool> path-valid: true;
+
+    in property <int> buffer-size: 0;
+    in property <[BufferSlot]> buffer-slots: [];
+    in property <string> buffer-error: "";
+    in property <string> buffer-error-tooltip: "";
+
+    in property <[SequenceItem]> sequences: [];
+
+    callback analyze-clicked();
+    callback analyze-from-file-clicked();
+    callback autohack-clicked();
+    callback configure-clicked();
+    callback sequence-toggled(int);
+
+    title: "cp2077_autohack - \{root.app-version}";
+    icon: @image-url("./assets/icon.png");
+    background: CyberTheme.window-bg;
+    no-frame: false;
+    width: 800px;
+    height: 470px;
+
+    analyze-button := CyberButton {
+        x: 10px;
+        y: 10px;
+        width: 401px;
+        height: 41px;
+        text: root.analyze-text;
+        enabled: root.analyze-enabled;
+        clicked => {
+            root.analyze-clicked();
+        }
+        right-clicked => {
+            root.analyze-from-file-clicked();
+        }
+    }
+
+    autohack-button := CyberButton {
+        x: 420px;
+        y: 10px;
+        width: 181px;
+        height: 41px;
+        text: root.autohack-text;
+        enabled: root.autohack-enabled;
+        clicked => {
+            root.autohack-clicked();
+        }
+    }
+
+    configure-button := CyberButton {
+        x: 610px;
+        y: 10px;
+        width: 181px;
+        height: 41px;
+        text: "CONFIGURE";
+        enabled: root.configure-enabled;
+        clicked => {
+            root.configure-clicked();
+        }
+    }
+
+    matrix-panel := MatrixPanel {
+        x: 10px;
+        y: 60px;
+        width: 401px;
+        height: 401px;
+        matrix-size: root.matrix-size;
+        cells: root.matrix-cells;
+        path-steps: root.path-steps;
+        path-segments: root.path-segments;
+        path-valid: root.path-valid;
+    }
+
+    sequences-panel := SequencesPanel {
+        x: 420px;
+        y: 130px;
+        width: 371px;
+        height: 331px;
+        sequences: root.sequences;
+        sequence-toggled(index) => {
+            root.sequence-toggled(index);
+        }
+    }
+
+    // Placed after sequences-panel so any buffer error hover tooltip floats on top.
+    buffer-panel := BufferPanel {
+        x: 420px;
+        y: 60px;
+        width: 371px;
+        height: 61px;
+        buffer-size: root.buffer-size;
+        slots: root.buffer-slots;
+        buffer-error: root.buffer-error;
+        buffer-error-tooltip: root.buffer-error-tooltip;
+    }
+}
